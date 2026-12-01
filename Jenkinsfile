@@ -17,5 +17,28 @@ pipeline {
                 }
             }
         }
+
+        stage('Build des images Docker') {
+            steps {
+                sh 'docker compose build'
+            }
+        }
+
+        stage('Push des images') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds',
+                                                  usernameVariable: 'DH_USER',
+                                                  passwordVariable: 'DH_PASS')]) {
+                    sh 'echo $DH_PASS | docker login -u $DH_USER --password-stdin'
+                    sh 'docker compose push backend frontend'
+                }
+            }
+        }
+
+        stage('Déploiement') {
+            steps {
+                sh 'docker compose up -d'
+            }
+        }
     }
 }
