@@ -1,7 +1,12 @@
 pipeline {
     agent any
 
+    options {
+        skipDefaultCheckout(true)
+    }
+
     stages {
+
         stage('Récupération du projet') {
             steps {
                 checkout scm
@@ -20,14 +25,16 @@ pipeline {
             steps {
                 dir('backend') {
                     withCredentials([string(
-                        credentialsId: 'sonarqube-token',
-                        variable: 'SONAR_TOKEN'
+                        credentialsId: 'sonar-token',
+                        variable: 'SONAR_AUTH_TOKEN'
                     )]) {
                         sh '''
-                            mvn org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+                            mvn clean verify \
+                            org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
                             -Dsonar.projectKey=4SSA12-yassine-DevOps \
+                            -Dsonar.projectName=4SSA12-yassine-DevOps \
                             -Dsonar.host.url=http://localhost:9000 \
-                            -Dsonar.token=$SONAR_TOKEN
+                            -Dsonar.token=$SONAR_AUTH_TOKEN
                         '''
                     }
                 }
@@ -47,8 +54,12 @@ pipeline {
                     usernameVariable: 'DH_USER',
                     passwordVariable: 'DH_PASS'
                 )]) {
-                    sh 'echo $DH_PASS | docker login -u $DH_USER --password-stdin'
-                    sh 'docker compose push backend frontend'
+                    sh '''
+                        echo "$DH_PASS" | docker login \
+                        -u "$DH_USER" --password-stdin
+
+                        docker compose push backend frontend
+                    '''
                 }
             }
         }
