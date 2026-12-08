@@ -16,6 +16,24 @@ pipeline {
             }
         }
 
+        stage('Analyse SonarQube') {
+            steps {
+                dir('backend') {
+                    withCredentials([string(
+                        credentialsId: 'sonarqube-token',
+                        variable: 'SONAR_TOKEN'
+                    )]) {
+                        sh '''
+                            mvn org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+                            -Dsonar.projectKey=4SSA12-yassine-DevOps \
+                            -Dsonar.host.url=http://localhost:9000 \
+                            -Dsonar.token=$SONAR_TOKEN
+                        '''
+                    }
+                }
+            }
+        }
+
         stage('Build des images Docker') {
             steps {
                 sh 'docker compose build'
@@ -24,9 +42,11 @@ pipeline {
 
         stage('Push des images') {
             steps {
-                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds',
-                                                  usernameVariable: 'DH_USER',
-                                                  passwordVariable: 'DH_PASS')]) {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-creds',
+                    usernameVariable: 'DH_USER',
+                    passwordVariable: 'DH_PASS'
+                )]) {
                     sh 'echo $DH_PASS | docker login -u $DH_USER --password-stdin'
                     sh 'docker compose push backend frontend'
                 }
